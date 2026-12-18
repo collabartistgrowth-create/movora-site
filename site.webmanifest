@@ -1,0 +1,15 @@
+{
+  "name": "Freight & Logistics Solutions",
+  "short_name": "Freight",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
