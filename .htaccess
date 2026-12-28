@@ -1,10 +1,20 @@
 RewriteEngine On
 RewriteBase /
 
-# SPA fallback: direct links & refreshes for client routes
+# Genuine 404s (unknown paths that are not client routes) render the themed
+# prerendered page with a real 404 status.
+ErrorDocument 404 /notfound.html
+
+# SPA fallback: direct links & refreshes for client-only routes (staff portal,
+# token signing links) get the NEUTRAL shell (spa.html — no homepage markup,
+# no hero preload), so the app mounts the requested route first thing instead
+# of painting the homepage and swapping. Real files and prerendered route
+# directories are served directly, and requests for missing ASSETS (anything
+# with a file extension) fall through to a genuine 404 instead of the shell.
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule . /index.html [L]
+RewriteCond %{REQUEST_URI} !\.[a-zA-Z0-9]+$
+RewriteRule . /spa.html [L]
 
 <IfModule mod_expires.c>
   ExpiresActive On
@@ -15,6 +25,13 @@ RewriteRule . /index.html [L]
   ExpiresByType image/jpeg "access plus 1 year"
   ExpiresByType image/png "access plus 1 year"
   ExpiresByType image/svg+xml "access plus 1 year"
+</IfModule>
+
+# HTML always revalidates (deployments must not strand a stale shell).
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>
 
 <IfModule mod_deflate.c>

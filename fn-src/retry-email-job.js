@@ -20,11 +20,11 @@ var AUTHORITY_PHONE_LINE = `${AUTHORITY_LINE} \u2022 ${COMPANY_PHONE_PRIMARY}`;
 var COMPANY_PHONES_LINE = COMPANY_PHONES.join(" \xB7 ");
 var LEGACY_IDENTITY_RE = /iq\s*freight|iqfreightinc/i;
 function displayIdentity(value) {
-  const s6 = String(value ?? "").trim();
-  if (!s6) return "";
-  if (s6.includes("@")) return s6;
-  if (LEGACY_IDENTITY_RE.test(s6)) return "";
-  return s6;
+  const s7 = String(value ?? "").trim();
+  if (!s7) return "";
+  if (s7.includes("@")) return s7;
+  if (LEGACY_IDENTITY_RE.test(s7)) return "";
+  return s7;
 }
 var FALLBACK_COMPANY = {
   legalName: COMPANY_LEGAL_NAME,
@@ -52,8 +52,8 @@ var EMAIL_COLUMNS = ", email_phone_1, email_phone_2, email_onboarding, email_bil
 async function loadCompanyProfile(admin) {
   const parse = (data, withEmail) => {
     const str = (v, fallback) => {
-      const s6 = String(v ?? "").trim();
-      return s6 || fallback;
+      const s7 = String(v ?? "").trim();
+      return s7 || fallback;
     };
     if (!data) return FALLBACK_COMPANY;
     const legalName = displayIdentity(str(data.legal_name, FALLBACK_COMPANY.legalName));
@@ -692,7 +692,7 @@ async function sendRateconEmail(args) {
   let token = s2(row.sign_token);
   let expiresAt = row.token_expires_at ? new Date(String(row.token_expires_at)) : null;
   const tokenReusable = token !== "" && expiresAt !== null && !Number.isNaN(expiresAt.getTime()) && expiresAt.getTime() > now && Number(row.sign_token_revision ?? -1) === revision;
-  const siteUrl = (Deno.env.get("PUBLIC_SITE_URL") ?? "https://shipwithkhlogistics.com").replace(/\/+$/, "");
+  const siteUrl2 = (Deno.env.get("PUBLIC_SITE_URL") ?? "https://shipwithkhlogistics.com").replace(/\/+$/, "");
   if (!tokenReusable) {
     token = randomHex(32);
     expiresAt = new Date(now + ttlDays * 864e5);
@@ -723,7 +723,7 @@ async function sendRateconEmail(args) {
     }
   }
   const expiresAtIso = expiresAt.toISOString();
-  const signLink = `${siteUrl}/sign/ratecon/${token}`;
+  const signLink = `${siteUrl2}/sign/ratecon/${token}`;
   let carrierName = s2(snapshot.carrier_name);
   let carrierFallback = null;
   if (!carrierName || !isTest && !s2(args.recipientOverride) && !s2(snapshot.carrier_email)) {
@@ -890,7 +890,7 @@ var s3 = (value) => String(value ?? "").trim();
 async function sendAgreementEmail(args) {
   const admin = args.admin ?? serviceClient();
   const { data: agreement, error } = await admin.from("agreements").select("id, carrier_id, field_snapshot, sign_token, token_expires_at, revision, status, signed_pdf_path").eq("id", args.agreementId).maybeSingle();
-  const siteUrl = (Deno.env.get("PUBLIC_SITE_URL") ?? "https://shipwithkhlogistics.com").replace(/\/+$/, "");
+  const siteUrl2 = (Deno.env.get("PUBLIC_SITE_URL") ?? "https://shipwithkhlogistics.com").replace(/\/+$/, "");
   const failEarly = (jobError) => ({
     outcome: { kind: "failed", jobId: 0, error: jobError },
     recipient: "",
@@ -931,7 +931,7 @@ async function sendAgreementEmail(args) {
     };
   }
   const company = await loadCompanyProfile(admin);
-  const link = `${siteUrl}/sign/agreement/${token}`;
+  const link = `${siteUrl2}/sign/agreement/${token}`;
   const expiresLabel = agreement.token_expires_at ? new Date(String(agreement.token_expires_at)).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Denver" }) : "soon";
   const variant = `rev${Number(agreement.revision ?? 1)}`;
   const linkExpiresAt = agreement.token_expires_at ? String(agreement.token_expires_at) : null;
@@ -1326,12 +1326,428 @@ async function sendDeliveryEmail(args) {
   });
 }
 
+// supabase/functions/_shared/lumper_email.ts
+var telHref5 = (phone) => `tel:${phone.replace(/[^+\d]/g, "")}`;
+function shell(args) {
+  const { company } = args;
+  const esc = escapeHtml;
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(company.address)}`;
+  const phone1 = company.emailPhone1.trim();
+  const phone2 = company.emailPhone2.trim();
+  const footerPhones = [
+    phone1 ? `<a href="${telHref5(phone1)}" style="color:#6b7280;text-decoration:none;">${esc(phone1)}</a>` : "",
+    phone2 ? `<a href="${telHref5(phone2)}" style="color:#6b7280;text-decoration:none;">${esc(phone2)}</a>` : ""
+  ].filter(Boolean).join(" | ");
+  return `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html lang="en" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>${esc(args.title)}</title>
+<!--[if mso]>
+<noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+<![endif]-->
+</head>
+<body style="margin:0;padding:0;word-spacing:normal;background-color:#ffffff;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${esc(args.preheader)}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;background-color:#ffffff;">
+  <tr>
+    <td align="center" style="padding:24px 12px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:600px;">
+        <tr>
+          <td align="center" bgcolor="#000000" style="background-color:#000000;padding:32px 32px 28px;">
+            <div style="font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:bold;color:#ffffff;">${esc(company.legalName)}</div>
+            <div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;font-weight:bold;letter-spacing:4px;text-transform:uppercase;color:#c7c7cc;margin-top:8px;">Lumper Fee Setup</div>
+          </td>
+        </tr>
+        <tr>
+          <td bgcolor="#f5f5f5" style="background-color:#f5f5f5;padding:28px 32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:22px;color:#1f2937;">
+            ${args.inner}
+          </td>
+        </tr>
+        <tr>
+          <td style="border-top:1px solid #e5e5e5;padding:18px 32px 6px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:19px;color:#6b7280;">
+            <div style="font-weight:bold;color:#111111;">${esc(company.legalName)}</div>
+            <div><a href="${esc(mapsUrl)}" style="color:#6b7280;text-decoration:none;">${esc(company.address)}</a></div>
+            <div><strong style="color:#374151;">Phone:</strong> ${footerPhones || "\u2014"}</div>
+            <div><strong style="color:#374151;">Email:</strong> <a href="mailto:${esc(company.emailOnboarding)}" style="color:#6b7280;text-decoration:none;">${esc(company.emailOnboarding)}</a> | <a href="mailto:${esc(company.emailBilling)}" style="color:#6b7280;text-decoration:none;">${esc(company.emailBilling)}</a></div>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>`;
+}
+function detailsBox(d) {
+  const esc = escapeHtml;
+  const row = (label, value) => value ? `<div><strong>${label}:</strong> ${esc(value)}</div>` : "";
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;background-color:#ffffff;border:1px solid #e2e2e2;margin:0 0 18px;">
+              <tr>
+                <td style="padding:16px 18px;font-family:Arial,Helvetica,sans-serif;">
+                  <div style="font-size:14px;line-height:20px;font-weight:bold;color:#111111;margin:0 0 10px;">Agreement Details:</div>
+                  <div style="font-size:13px;line-height:21px;color:#1f2937;">
+                    ${row("Agreement Ref", d.ref)}
+                    ${row("Carrier", d.carrierName)}
+                    ${row("Route", d.origin && d.destination ? `${d.origin} \u2192 ${d.destination}` : "")}
+                    ${row("Lumper Fee + Parking", d.lumperFee)}
+                    ${row("Compensation", d.compLine)}
+                    ${row("On-time Bonus", d.onTimeLine)}
+                    ${row("Term Completion", d.termLine)}
+                    ${row("Contract Term", d.contractTerm)}
+                    ${row("Effective Date", d.effectiveDate)}
+                  </div>
+                </td>
+              </tr>
+            </table>`;
+}
+function button(link, label, safeLink) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 14px;">
+              <tr>
+                <td align="center" bgcolor="#000000" style="background-color:#000000;border-radius:10px;">
+                  <!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${safeLink}" arcsize="15%" stroke="false" fillcolor="#000000" style="height:46px;v-text-anchor:middle;width:340px;"><center style="color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;"><![endif]-->
+                  <a href="${safeLink}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:18px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:10px;background-color:#000000;">${escapeHtml(label)}</a>
+                  <!--[if mso]></center></v:roundrect><![endif]-->
+                </td>
+              </tr>
+            </table>
+            <p style="margin:0 0 24px;font-size:11px;line-height:17px;color:#6b7280;word-break:break-all;" align="center">If the button does not work, paste this URL into your browser:<br><a href="${safeLink}" style="color:#6b7280;">${escapeHtml(link)}</a></p>`;
+}
+function contactBlock(company) {
+  const esc = escapeHtml;
+  const dispatchPhone = company.dispatchPhone.trim();
+  const dispatchEmail = company.dispatchEmail.trim();
+  const parts = [];
+  if (dispatchPhone) {
+    parts.push(`<div><strong>Phone:</strong> <a href="${telHref5(dispatchPhone)}" style="color:#111111;text-decoration:underline;">${esc(dispatchPhone)}</a></div>`);
+  }
+  if (dispatchEmail) {
+    parts.push(`<div><strong>Email:</strong> <a href="mailto:${esc(dispatchEmail)}" style="color:#111111;text-decoration:underline;">${esc(dispatchEmail)}</a></div>`);
+  }
+  if (parts.length === 0) return "";
+  return `<div style="font-size:14px;line-height:20px;font-weight:bold;color:#111111;margin:0 0 8px;">Contact Information:</div>
+            <div style="font-size:13px;line-height:22px;color:#1f2937;">
+              <div><strong>${esc(company.dispatchLabel)}:</strong> ${esc(company.legalName)}</div>
+              ${parts.join("\n              ")}
+            </div>`;
+}
+function importantBox(text) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;background-color:#fffbeb;border-left:4px solid #d97706;margin:0 0 24px;">
+              <tr>
+                <td style="padding:12px 14px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#78350f;">
+                  <strong style="color:#92400e;">IMPORTANT:</strong> ${escapeHtml(text)}
+                </td>
+              </tr>
+            </table>`;
+}
+function buildLumperCarrierEmail(args) {
+  const { company, details: d, signLink } = args;
+  const esc = escapeHtml;
+  const safeLink = esc(signLink);
+  const inner = `
+            <p style="margin:0 0 14px;">Dear ${esc(d.carrierName)},</p>
+            <p style="margin:0 0 20px;">Please find attached your <strong>Lumper Fee Setup</strong> agreement (Ref <strong>${esc(d.ref)}</strong>). Please review it carefully, then sign electronically using the button below.</p>
+            ${detailsBox(d)}
+            ${importantBox("The lumper and parking fee, bonus terms and refund terms are stated in the attached agreement (\xA73 and \xA75). The carrier needs to have the permit in hand to enter the facilities.")}
+            ${button(signLink, "Click here to sign the Lumper Fee Agreement", safeLink)}
+            ${contactBlock(company)}`;
+  return shell({
+    company,
+    title: `Lumper Fee Setup ${d.ref} \u2014 please sign`,
+    preheader: `Please sign your Lumper Fee Setup agreement ${d.ref}.`,
+    inner
+  });
+}
+function buildLumperBillingEmail(args) {
+  const { company, details: d, viewLink, carrierEmail } = args;
+  const esc = escapeHtml;
+  const safeLink = esc(viewLink);
+  const inner = `
+            <p style="margin:0 0 14px;">Billing desk copy \u2014 for your records.</p>
+            <p style="margin:0 0 20px;">The <strong>Lumper Fee Setup</strong> agreement (Ref <strong>${esc(d.ref)}</strong>) was sent to the carrier at <strong>${esc(carrierEmail)}</strong> for signature. A copy of the unsigned agreement is attached. This copy does not include a signing link \u2014 please use the staff dashboard to view or resend.</p>
+            ${detailsBox(d)}
+            ${button(viewLink, "View in dashboard", safeLink)}
+            ${contactBlock(company)}`;
+  return shell({
+    company,
+    title: `Copy: Lumper Fee Setup ${d.ref} sent for signature`,
+    preheader: `Billing copy: Lumper Fee Setup ${d.ref} sent to ${carrierEmail}.`,
+    inner
+  });
+}
+function buildLumperSignedCarrierEmail(args) {
+  const { company, details: d, signerName } = args;
+  const esc = escapeHtml;
+  const inner = `
+            <p style="margin:0 0 14px;">Dear ${esc(d.carrierName)},</p>
+            <p style="margin:0 0 20px;">Thank you \u2014 your signed <strong>Lumper Fee Setup</strong> agreement (Ref <strong>${esc(d.ref)}</strong>) is attached. It was signed by <strong>${esc(signerName)}</strong>. Please keep this copy for your records.</p>
+            ${detailsBox(d)}
+            ${contactBlock(company)}`;
+  return shell({
+    company,
+    title: `Signed: Lumper Fee Setup ${d.ref}`,
+    preheader: `Your signed Lumper Fee Setup agreement ${d.ref} is attached.`,
+    inner
+  });
+}
+function buildLumperSignedBillingEmail(args) {
+  const { company, details: d, signerName, signedAtLabel, viewLink } = args;
+  const esc = escapeHtml;
+  const safeLink = esc(viewLink);
+  const inner = `
+            <p style="margin:0 0 14px;">Billing desk copy \u2014 signed agreement received.</p>
+            <p style="margin:0 0 20px;">The <strong>Lumper Fee Setup</strong> agreement (Ref <strong>${esc(d.ref)}</strong>) was signed by <strong>${esc(signerName)}</strong>${signedAtLabel ? ` on <strong>${esc(signedAtLabel)}</strong>` : ""}. The signed copy is attached for billing.</p>
+            ${detailsBox(d)}
+            ${button(viewLink, "View in dashboard", safeLink)}
+            ${contactBlock(company)}`;
+  return shell({
+    company,
+    title: `Signed copy received: Lumper Fee Setup ${d.ref}`,
+    preheader: `Signed Lumper Fee Setup ${d.ref} received from ${signerName}.`,
+    inner
+  });
+}
+function detailsText(d) {
+  const lines = [
+    `Agreement Ref: ${d.ref}`,
+    `Carrier: ${d.carrierName}`,
+    d.origin && d.destination ? `Route: ${d.origin} -> ${d.destination}` : "",
+    d.lumperFee ? `Lumper Fee + Parking: ${d.lumperFee}` : "",
+    d.compLine ? `Compensation: ${d.compLine}` : "",
+    d.onTimeLine ? `On-time Bonus: ${d.onTimeLine}` : "",
+    d.termLine ? `Term Completion: ${d.termLine}` : "",
+    d.contractTerm ? `Contract Term: ${d.contractTerm}` : "",
+    d.effectiveDate ? `Effective Date: ${d.effectiveDate}` : ""
+  ].filter(Boolean);
+  return lines.join("\n");
+}
+function buildLumperCarrierEmailText(args) {
+  const { company, details: d, signLink } = args;
+  return [
+    `${company.legalName} \u2014 Lumper Fee Setup`,
+    "",
+    `Dear ${d.carrierName},`,
+    "",
+    `Please find attached your Lumper Fee Setup agreement (Ref ${d.ref}). Please review it carefully, then sign electronically:`,
+    "",
+    "Click here to sign the Lumper Fee Agreement:",
+    signLink,
+    "",
+    detailsText(d),
+    "",
+    "The lumper and parking fee, bonus terms and refund terms are stated in the attached agreement (sections 3 and 5).",
+    "",
+    company.dispatchPhone ? `Questions? Call ${company.dispatchPhone}.` : "",
+    company.address
+  ].filter((l) => l !== "").join("\n");
+}
+function buildLumperBillingEmailText(args) {
+  const { company, details: d, viewLink, carrierEmail } = args;
+  return [
+    `${company.legalName} \u2014 Lumper Fee Setup (billing copy)`,
+    "",
+    `The Lumper Fee Setup agreement (Ref ${d.ref}) was sent to the carrier at ${carrierEmail} for signature. A copy of the unsigned agreement is attached. This copy does not include a signing link.`,
+    "",
+    `View in dashboard (staff login required): ${viewLink}`,
+    "",
+    detailsText(d)
+  ].join("\n");
+}
+function buildLumperSignedEmailText(args) {
+  const { company, details: d, signerName, signedAtLabel, viewLink } = args;
+  return [
+    `${company.legalName} \u2014 Lumper Fee Setup (signed copy)`,
+    "",
+    `The Lumper Fee Setup agreement (Ref ${d.ref}) was signed by ${signerName}${signedAtLabel ? ` on ${signedAtLabel}` : ""}. The signed copy is attached.`,
+    viewLink ? `View in dashboard (staff login required): ${viewLink}` : "",
+    "",
+    detailsText(d)
+  ].filter((l) => l !== "").join("\n");
+}
+
+// supabase/functions/_shared/lumper_lines.ts
+var fmtIntMoney = (n) => {
+  const v = Math.round(Number(n) || 0);
+  return `$${v}`;
+};
+var fmtFeeMoney = (n) => {
+  const v = Number(n) || 0;
+  return `$${v.toFixed(2)}`;
+};
+function substituteLumperLine(line, valuesIn) {
+  const values = {
+    compPay: fmtIntMoney(valuesIn.compPay),
+    roundTripMiles: String(Math.trunc(Number(valuesIn.roundTripMiles) || 0)),
+    eachWayMiles: String(Math.trunc(Number(valuesIn.eachWayMiles) || 0)),
+    lumperFee: fmtFeeMoney(valuesIn.lumperFee),
+    onTimeBonus: fmtIntMoney(valuesIn.onTimeBonus),
+    cutoff: String(valuesIn.cutoff ?? "").trim(),
+    termBonus: fmtIntMoney(valuesIn.termBonus)
+  };
+  return String(line).replace(
+    /\{([^{}]*)\}/g,
+    (_whole, tok) => Object.prototype.hasOwnProperty.call(values, tok) ? values[tok] : `{${tok}}`
+  );
+}
+
+// supabase/functions/_shared/lumper_snapshot.ts
+function distributeLumperLines(snap) {
+  const values = {
+    compPay: snap.compPay,
+    roundTripMiles: snap.roundTripMiles,
+    eachWayMiles: snap.eachWayMiles,
+    lumperFee: snap.lumperFee,
+    onTimeBonus: snap.onTimeBonus,
+    cutoff: snap.cutoff,
+    termBonus: snap.termBonus
+  };
+  const compFull = substituteLumperLine(snap.lines.comp, values);
+  const compLine = compFull.replace(/^3\.1\.\s*[^:]{1,64}:\s*/, "");
+  return {
+    compLine,
+    onTimeLine: substituteLumperLine(snap.lines.onTime, values),
+    termLine: substituteLumperLine(snap.lines.term, values)
+  };
+}
+
+// supabase/functions/_shared/send_lumper_email.ts
+var s6 = (v) => String(v ?? "").trim();
+var randomHex2 = (bytes) => {
+  const buf = new Uint8Array(bytes);
+  crypto.getRandomValues(buf);
+  return [...buf].map((b) => b.toString(16).padStart(2, "0")).join("");
+};
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+var siteUrl = () => (Deno.env.get("PUBLIC_SITE_URL") ?? "https://shipwithkhlogistics.com").replace(/\/+$/, "");
+var toOutcome = (o, recipient, link) => {
+  if (o.kind === "sent") return { ok: true, kind: "sent", recipient, messageId: o.messageId, jobId: o.jobId, link };
+  if (o.kind === "duplicate") return { ok: true, kind: "already_sent", recipient, jobId: o.jobId, link };
+  if (o.kind === "missing_secret") return { ok: false, kind: "failed", recipient, error: "SMTP secrets are not configured.", jobId: o.jobId, missing: o.missing };
+  return { ok: false, kind: "failed", recipient, error: o.error, jobId: o.jobId };
+};
+async function sendLumperEmail(args) {
+  const admin = args.admin ?? serviceClient();
+  const { feeId, stage, copy } = args;
+  const { data: rowData, error: rowError } = await admin.from("lumper_fees").select("id, ref, status, carrier_name, carrier_email, snapshot, pdf_path, signed_pdf_path, signer_name, signed_at, sign_token_hash").eq("id", feeId).maybeSingle();
+  if (rowError || !rowData) {
+    return { ok: false, kind: "not_found", error: "Lumper fee agreement not found." };
+  }
+  const row = rowData;
+  if (row.status === "revoked") return { ok: false, kind: "not_sendable", error: "This agreement was revoked." };
+  if (stage === "signed" && row.status !== "signed") {
+    return { ok: false, kind: "not_sendable", error: "This agreement has not been signed yet." };
+  }
+  const profile = await loadCompanyProfile(admin);
+  const snap = row.snapshot;
+  const carrierEmail = s6(snap.carrierEmail) || s6(row.carrier_email);
+  const billingEmail = mailboxFor("billing", profile);
+  const recipient = s6(args.staffEmail) || s6(args.recipientOverride) || (copy === "carrier" ? carrierEmail : billingEmail);
+  if (!recipient) {
+    return {
+      ok: false,
+      kind: "no_recipient",
+      error: copy === "carrier" ? "The carrier has no email address on this agreement." : "No billing inbox is configured."
+    };
+  }
+  const pdfPath = stage === "signed" ? row.signed_pdf_path : row.pdf_path;
+  if (!pdfPath) return { ok: false, kind: "not_sendable", error: "The agreement PDF is not ready yet." };
+  const details = {
+    ref: row.ref,
+    carrierName: s6(snap.carrierName) || row.carrier_name,
+    origin: s6(snap.origin),
+    destination: s6(snap.destination),
+    lumperFee: `$${Number(snap.lumperFee ?? 0).toFixed(2)}`,
+    ...distributeLumperLines(snap),
+    contractTerm: s6(snap.contractTerm),
+    effectiveDate: s6(snap.effectiveDate)
+  };
+  const signerName = s6(row.signer_name);
+  const signedAtLabel = row.signed_at ? new Date(row.signed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
+  const viewLink = `${siteUrl()}/admin/lumper-fee`;
+  const variant = `${stage}:${copy}`;
+  const isTest = Boolean(s6(args.staffEmail));
+  let mintedLink = null;
+  const outcome = await runEmailJob({
+    admin,
+    type: stage === "signed" ? "lumper_signed_email" : "lumper_fee_email",
+    relatedId: feeId,
+    relatedType: "lumper_fee",
+    recipient,
+    variant,
+    actor: args.actor ?? null,
+    isTest,
+    flow: "billing",
+    profile,
+    meta: { variant, fee_ref: row.ref },
+    buildMessage: async () => {
+      const mayMint = !isTest || !row.sign_token_hash;
+      let signLink = null;
+      if (stage === "initial" && copy === "carrier" && mayMint) {
+        const token = randomHex2(32);
+        const ttlDays = Math.min(30, Math.max(1, Math.trunc(profile.signLinkTtlDays) || 7));
+        const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1e3).toISOString();
+        const { error: tokError } = await admin.from("lumper_fees").update({ sign_token_hash: await sha256Hex(token), sign_expires_at: expiresAt }).eq("id", feeId);
+        if (tokError) throw new Error(`sign token store failed: ${tokError.message}`);
+        signLink = `${siteUrl()}/sign/lumper/${token}`;
+        mintedLink = signLink;
+      } else if (stage === "initial" && copy === "carrier" && isTest) {
+        signLink = `${siteUrl()}/sign/lumper/test-preview`;
+        mintedLink = null;
+      }
+      const { data: blob, error: dlError } = await admin.storage.from("documents").download(pdfPath);
+      if (dlError || !blob) throw new Error(`pdf_download_failed: ${dlError?.message ?? "empty download"}`);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const filename = pdfPath.split("/").pop() || `${row.ref.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`;
+      const subject = stage === "signed" ? copy === "carrier" ? `Signed: Lumper Fee Setup ${row.ref}` : `Signed copy received: Lumper Fee Setup ${row.ref}` : copy === "carrier" ? `Lumper Fee Setup ${row.ref} \u2014 please sign` : `Copy: Lumper Fee Setup ${row.ref} sent for signature`;
+      let html;
+      let text;
+      if (stage === "initial" && copy === "carrier") {
+        html = buildLumperCarrierEmail({ company: profile, details, signLink: signLink ?? "" });
+        text = buildLumperCarrierEmailText({ company: profile, details, signLink: signLink ?? "" });
+      } else if (stage === "initial") {
+        html = buildLumperBillingEmail({ company: profile, details, viewLink, carrierEmail });
+        text = buildLumperBillingEmailText({ company: profile, details, viewLink, carrierEmail });
+      } else if (copy === "carrier") {
+        html = buildLumperSignedCarrierEmail({ company: profile, details, signerName });
+        text = buildLumperSignedEmailText({ company: profile, details, signerName, signedAtLabel });
+      } else {
+        html = buildLumperSignedBillingEmail({ company: profile, details, signerName, signedAtLabel, viewLink });
+        text = buildLumperSignedEmailText({ company: profile, details, signerName, signedAtLabel, viewLink });
+      }
+      return {
+        to: [recipient],
+        subject,
+        html,
+        text,
+        attachments: [{ filename, contentBase64: bytesToBase64(bytes), contentType: "application/pdf" }]
+      };
+    }
+  });
+  if (stage === "initial" && copy === "carrier" && !isTest) {
+    const patch = { updated_at: (/* @__PURE__ */ new Date()).toISOString() };
+    if (outcome.kind === "sent") {
+      patch.sent_at = (/* @__PURE__ */ new Date()).toISOString();
+      patch.send_error = null;
+    } else if (outcome.kind === "failed" || outcome.kind === "missing_secret") {
+      patch.send_error = outcome.kind === "missing_secret" ? "missing_secret" : outcome.error;
+    }
+    await admin.from("lumper_fees").update(patch).eq("id", feeId);
+  }
+  return toOutcome(outcome, recipient, mintedLink);
+}
+
 // supabase/functions/retry-email-job/index.ts
 var corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
+var s22 = (v) => String(v ?? "").trim();
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -1392,6 +1808,20 @@ globalThis.__fnHandler = (async (req) => {
       if (!relatedId) break;
       const normalized = relatedType.startsWith("agreement") ? "agreement" : "ratecon";
       outcome = await sendSignedCopyEmail({ admin, relatedType: normalized, relatedId, recipientOverride: recipient, actor: auth.userId });
+      break;
+    }
+    case "lumper_fee_email":
+    case "lumper_signed_email": {
+      if (!relatedId) break;
+      const variantRaw = s22(job.meta?.variant);
+      const [stageRaw, copyRaw] = variantRaw.split(":");
+      const stage = stageRaw === "signed" ? "signed" : "initial";
+      const copy = copyRaw === "billing" ? "billing" : "carrier";
+      const result = await sendLumperEmail({ admin, feeId: relatedId, actor: auth.userId, stage, copy, recipientOverride: recipient });
+      if (result.ok && result.kind === "sent") outcome = { kind: "sent", jobId, messageId: result.messageId };
+      else if (result.ok) outcome = { kind: "duplicate", jobId };
+      else if (result.kind === "failed" && result.missing) outcome = { kind: "missing_secret", jobId, missing: [] };
+      else outcome = { kind: "failed", jobId, error: "error" in result ? result.error : "Retry failed." };
       break;
     }
     case "delivery_email": {
