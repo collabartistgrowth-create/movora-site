@@ -1,5 +1,5 @@
-// contact-submit.ts
-var { createClient } = globalThis.__deps["jsr:@supabase/supabase-js@2"];
+// supabase/functions/contact-submit/index.ts
+var {  createClient  } = globalThis.__deps["jsr:@supabase/supabase-js@2"]
 var corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -122,13 +122,16 @@ globalThis.__fnHandler = (async (req) => {
   if (error) return json({ error: "Your message could not be stored. Please call us instead." }, 500);
   const owner = read("QUOTE_OWNER_EMAIL") || onboardingMailbox();
   const id = data.id;
-  const body = mailShell("New Contact Message", mailKvTable({
-    "Name": name,
-    "Email": email || "not-provided",
-    "Phone": phone || "not-provided",
-    "Subject": subject || "Contact form",
-    "Message": message
-  }));
+  const body = mailShell(
+    "New Contact Message",
+    mailKvTable({
+      Name: name,
+      Email: email || "not-provided",
+      Phone: phone || "not-provided",
+      Subject: subject || "Contact form",
+      Message: message
+    })
+  );
   void (async () => {
     const started = Date.now();
     await sendOwnerNotice({ to: owner, subject: "Contact message \u2014 " + name, html: body });
